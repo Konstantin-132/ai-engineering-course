@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "backend": "offline",
+    "model": "offline-policy",
+    "max_steps": 8,
+    "tokens_total": 0,
+    "finished_at": "2026-12-16T03:11:49"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "ts": "2026-12-16T03:11:48",
+      "type": "task",
+      "text": "Разберись по PUMP-99 и оформи заявку.",
+      "backend": "offline",
+      "model": "offline-policy"
+    },
+    {
+      "step": 2,
+      "ts": "2026-12-16T03:11:49",
+      "type": "decision",
+      "text": "policy: unknown_code, code=PUMP-99"
+    },
+    {
+      "step": 3,
+      "ts": "2026-12-16T03:11:49",
+      "type": "tool_call",
+      "tool": "get_equipment_status",
+      "arguments": {
+        "code": "PUMP-99"
+      }
+    },
+    {
+      "step": 4,
+      "ts": "2026-12-16T03:11:49",
+      "type": "tool_result",
+      "tool": "get_equipment_status",
+      "result": {
+        "found": false,
+        "error": "Код PUMP-99 не найден ни в реестре, ни в системе учёта"
+      }
+    },
+    {
+      "step": 5,
+      "ts": "2026-12-16T03:11:49",
+      "type": "tool_result",
+      "tool": "get_equipment_status",
+      "result": {
+        "found": false,
+        "error": "Код PUMP-99 не найден ни в реестре, ни в системе учёта"
+      }
+    },
+    {
+      "step": 6,
+      "ts": "2026-12-16T03:11:49",
+      "type": "final",
+      "text": "В учёте нет оборудования с кодом PUMP-99. Заявку не создаю."
+    }
+  ]
+}

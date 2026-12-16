@@ -1,0 +1,18 @@
+# секреты
+.env
+*.env
+!.env.example
+
+# окружение
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# служебное
+_materials/
+module_08/data/.index/
+module_08/data/tickets.json
+module_08/outbox/20*/
+module_08/outbox/demo/demo/
