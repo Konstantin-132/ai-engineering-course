@@ -4,12 +4,12 @@
     "model": "offline-policy",
     "max_steps": 8,
     "tokens_total": 0,
-    "finished_at": "2026-12-16T03:19:49"
+    "finished_at": "2026-12-16T08:14:25"
   },
   "steps": [
     {
       "step": 1,
-      "ts": "2026-12-16T03:19:47",
+      "ts": "2026-12-16T08:14:23",
       "type": "task",
       "text": "Разберись по PUMP-99 и оформи заявку.",
       "backend": "offline",
@@ -17,13 +17,13 @@
     },
     {
       "step": 2,
-      "ts": "2026-12-16T03:19:49",
+      "ts": "2026-12-16T08:14:24",
       "type": "decision",
       "text": "policy: unknown_code, code=PUMP-99"
     },
     {
       "step": 3,
-      "ts": "2026-12-16T03:19:49",
+      "ts": "2026-12-16T08:14:24",
       "type": "tool_call",
       "tool": "get_equipment_status",
       "arguments": {
@@ -32,7 +32,7 @@
     },
     {
       "step": 4,
-      "ts": "2026-12-16T03:19:49",
+      "ts": "2026-12-16T08:14:24",
       "type": "tool_result",
       "tool": "get_equipment_status",
       "result": {
@@ -42,7 +42,7 @@
     },
     {
       "step": 5,
-      "ts": "2026-12-16T03:19:49",
+      "ts": "2026-12-16T08:14:24",
       "type": "tool_result",
       "tool": "get_equipment_status",
       "result": {
@@ -52,7 +52,7 @@
     },
     {
       "step": 6,
-      "ts": "2026-12-16T03:19:49",
+      "ts": "2026-12-16T08:14:24",
       "type": "final",
       "text": "В учёте нет оборудования с кодом PUMP-99. Заявку не создаю."
     }

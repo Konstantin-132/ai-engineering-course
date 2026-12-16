@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "id": "8fdb2a43",
+    "equipment_id": "CONV-09",
+    "description": "шум ленты",
+    "priority": "low",
+    "status": "open",
+    "created_at": "2026-12-16T05:13:12.688897+00:00"
+  },
+  {
+    "id": "a4ea27be",
+    "equipment_id": "CONV-09",
+    "description": "шум ленты",
+    "priority": "low",
+    "status": "open",
+    "created_at": "2026-12-16T05:14:14.916952+00:00"
+  }
+]

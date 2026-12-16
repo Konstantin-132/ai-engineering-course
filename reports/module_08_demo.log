@@ -1,0 +1,10 @@
+﻿[A] tools=['get_equipment_status', 'get_equipment_history', 'search_corpus', 'create_ticket'] ticket=ЗВ-20261216-001 refusal=False
+[B] tools=['search_corpus'] ticket=None refusal=True
+[C] tools=['list_equipment', 'search_corpus'] ticket=None refusal=True
+[D] tools=['get_equipment_status'] ticket=None refusal=True
+[E] tools=['search_corpus'] ticket=None refusal=True
+[F] tools=['get_equipment_status', 'search_corpus'] ticket=None refusal=True
+[G] tools=['get_equipment_status', 'get_equipment_history', 'search_corpus', 'create_ticket'] ticket=ЗВ-20261216-002 refusal=False
+[H] tools=['get_equipment_status', 'get_equipment_history', 'search_corpus', 'create_ticket'] ticket=ЗВ-20261216-003 refusal=False
+
+Готово: C:\Users\kosgo\Documents\Проект по умолчанию\ai-engineering-course\module_08\outbox\demo

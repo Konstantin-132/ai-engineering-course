@@ -1,0 +1,7 @@
+﻿tools: ['get_equipment_status', 'create_incident']
+get_equipment_status {'equipment_id': 'PUMP-07'} -> ok=True в работе
+get_equipment_status {'equipment_id': 'CONV-09'} -> ok=True в работе
+get_equipment_status {'equipment_id': 'NO-SUCH-ID'} -> ok=False Оборудование NO-SUCH-ID не найдено
+create_incident {'equipment_id': 'CONV-09', 'description': 'шум ленты', 'priority': 'low', 'role': 'engineer'} -> ok=True a4ea27be
+create_incident {'equipment_id': 'CONV-09', 'description': 'шум', 'priority': 'urgent', 'role': 'engineer'} -> ok=False Недопустимый приоритет 'urgent', ожидается один из ['critical', 'high', 'low', 'medium']
+resources: ['equipment://list']

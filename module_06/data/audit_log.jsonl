@@ -1,0 +1,10 @@
+{"timestamp": "2026-12-16T05:13:12.678120+00:00", "action": "get_equipment_status", "params": {"equipment_id": "PUMP-07"}, "ok": true}
+{"timestamp": "2026-12-16T05:13:12.682125+00:00", "action": "get_equipment_status", "params": {"equipment_id": "CONV-09"}, "ok": true}
+{"timestamp": "2026-12-16T05:13:12.685763+00:00", "action": "get_equipment_status", "params": {"equipment_id": "NO-SUCH-ID"}, "ok": false}
+{"timestamp": "2026-12-16T05:13:12.689896+00:00", "action": "create_incident", "params": {"equipment_id": "CONV-09", "priority": "low", "role": "engineer"}, "ok": true}
+{"timestamp": "2026-12-16T05:13:12.693356+00:00", "action": "create_incident", "params": {"equipment_id": "CONV-09", "priority": "urgent", "role": "engineer"}, "ok": false}
+{"timestamp": "2026-12-16T05:14:14.907905+00:00", "action": "get_equipment_status", "params": {"equipment_id": "PUMP-07"}, "ok": true}
+{"timestamp": "2026-12-16T05:14:14.911951+00:00", "action": "get_equipment_status", "params": {"equipment_id": "CONV-09"}, "ok": true}
+{"timestamp": "2026-12-16T05:14:14.914955+00:00", "action": "get_equipment_status", "params": {"equipment_id": "NO-SUCH-ID"}, "ok": false}
+{"timestamp": "2026-12-16T05:14:14.932488+00:00", "action": "create_incident", "params": {"equipment_id": "CONV-09", "priority": "low", "role": "engineer"}, "ok": true}
+{"timestamp": "2026-12-16T05:14:14.936485+00:00", "action": "create_incident", "params": {"equipment_id": "CONV-09", "priority": "urgent", "role": "engineer"}, "ok": false}
