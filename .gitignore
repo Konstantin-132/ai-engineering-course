@@ -16,3 +16,11 @@ module_08/data/.index/
 module_08/data/tickets.json
 module_08/outbox/20*/
 module_08/outbox/demo/demo/
+
+# генерируемое локальным прогоном
+module_03/qdrant_chunks/
+module_04/qdrant_chunks/
+module_03/data/index_manifest.json
+module_04/data/index_manifest.json
+module_03/data/sources/*.pdf
+module_07/data/tickets.jsonl

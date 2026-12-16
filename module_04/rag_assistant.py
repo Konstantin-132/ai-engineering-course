@@ -84,7 +84,15 @@ def format_context(hits) -> str:
     Текст куска — h.payload["text"]. Без номера страницы/раздела и без
     doc_id в блоке цитата бесполезна: сослаться в ответе будет не на что.
     """
-    return ""
+    from vector_store import where
+
+    blocks = []
+    for n, h in enumerate(hits, 1):
+        p = h.payload
+        blocks.append(
+            f"[{n}] Источник: {p['doc_id']}, {where(p)}\n{p['text']}"
+        )
+    return "\n\n".join(blocks)
 
 
 def build_prompt(question: str, context: str) -> list:
@@ -106,7 +114,21 @@ def build_prompt(question: str, context: str) -> list:
     Верни список сообщений: [{"role": "system", "content": ...},
                               {"role": "user", "content": ...}]
     """
-    return [{"role": "user", "content": question}]
+    system = (
+        "Ты — ассистент по технической документации промышленного предприятия ПромТех.\n"
+        "Отвечай ТОЛЬКО на основе текста в разделе «КОНТЕКСТ». Собственные знания "
+        "о промышленном оборудовании не используй.\n"
+        "Для каждого факта в ответе указывай источник в квадратных скобках в формате "
+        "[doc_id, место], например [REGL-GEN-01, раздел 5.1] или [ГОСТ 32601-2022, стр. 14].\n"
+        "Если в контексте нет ответа на вопрос — ответь ровно фразой «В базе нет данных "
+        "по этому вопросу.» и ничего не добавляй от себя.\n"
+        "Не ссылайся на документы, которых нет в контексте, и не додумывай цифры."
+    )
+    user = f"КОНТЕКСТ:\n{context}\n\nВОПРОС:\n{question}"
+    return [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user},
+    ]
 
 
 def confidence_gate(hits) -> bool:
@@ -121,7 +143,9 @@ def confidence_gate(hits) -> bool:
     переносим её сюда, потому что здесь по этому флагу принимается решение,
     а не просто печатается предупреждение.
     """
-    return True
+    if not hits:
+        return False
+    return hits[0].score >= MIN_SCORE
 
 
 REFUSAL_TEXT = "В базе нет данных по этому вопросу."

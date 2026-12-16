@@ -72,10 +72,10 @@ ALLOWED_PRIORITIES = {"low", "medium", "high", "critical"}
 NEW_EQUIPMENT = {
     "id": "CONV-09",
     "name": "Транспортёрная лента ТЛ-9",
-    "type": None,             # TODO 1: тип оборудования, см. описание
-    "location": None,         # TODO 1: цех/участок, см. описание
-    "status": None,           # TODO 1: текущий статус, см. описание
-    "last_service_date": None,  # TODO 1: дата последнего ТО, см. описание
+    "type": "конвейер (транспортёрная лента)",
+    "location": "цех дробления",
+    "status": "в работе",
+    "last_service_date": "2026-02-10",
 }
 
 
@@ -220,7 +220,28 @@ def get_equipment_status(equipment_id: str) -> dict:
     Это инструмент только для чтения — идемпотентный, его можно вызывать
     сколько угодно раз подряд без побочных эффектов.
     """
-    return {"ok": False, "error": "TODO 2 ещё не реализован"}
+    if equipment_id not in EQUIPMENT:
+        result = {"ok": False, "error": f"Оборудование {equipment_id} не найдено"}
+        log_action("get_equipment_status", {"equipment_id": equipment_id}, result)
+        return result
+
+    try:
+        _simulate_corporate_lookup(equipment_id)
+    except CorporateSystemUnavailable as exc:
+        result = {"ok": False, "error": str(exc)}
+    else:
+        item = EQUIPMENT[equipment_id]
+        result = {
+            "ok": True,
+            "equipment_id": item.get("id", equipment_id),
+            "name": item.get("name"),
+            "status": item.get("status"),
+            "location": item.get("location"),
+            "last_service_date": item.get("last_service_date"),
+        }
+
+    log_action("get_equipment_status", {"equipment_id": equipment_id}, result)
+    return result
 
 
 # ====================================================================
@@ -270,7 +291,48 @@ def create_incident(
     В отличие от get_equipment_status, это НЕ идемпотентная операция:
     два одинаковых вызова создадут два разных инцидента с разными id.
     """
-    return {"ok": False, "error": "TODO 3 ещё не реализован"}
+    log_params = {
+        "equipment_id": equipment_id,
+        "priority": priority,
+        "role": role,
+    }
+
+    if role not in ALLOWED_TO_CREATE_INCIDENT:
+        result = {
+            "ok": False,
+            "error": f"Роль {role!r} не имеет прав на создание инцидентов",
+        }
+        log_action("create_incident", log_params, result)
+        return result
+
+    if equipment_id not in EQUIPMENT:
+        result = {"ok": False, "error": f"Оборудование {equipment_id} не найдено"}
+        log_action("create_incident", log_params, result)
+        return result
+
+    if priority not in ALLOWED_PRIORITIES:
+        result = {
+            "ok": False,
+            "error": (
+                f"Недопустимый приоритет {priority!r}, "
+                f"ожидается один из {sorted(ALLOWED_PRIORITIES)}"
+            ),
+        }
+        log_action("create_incident", log_params, result)
+        return result
+
+    incident = {
+        "id": uuid.uuid4().hex[:8],
+        "equipment_id": equipment_id,
+        "description": description,
+        "priority": priority,
+        "status": "open",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _save_incident(incident)
+    result = {"ok": True, "incident": incident}
+    log_action("create_incident", log_params, result)
+    return result
 
 
 if __name__ == "__main__":

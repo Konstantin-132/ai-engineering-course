@@ -13,12 +13,12 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 import rag
 from config import CORPUS_DIR, REGISTRY_FILE, STATUS_FILE, TICKETS_FILE
 
-mcp = FastMCP("promteh-shift-tools", log_level="WARNING")
+mcp = MCPServer("promteh-shift-tools")
 
 
 def _read_json(path: Path, default):

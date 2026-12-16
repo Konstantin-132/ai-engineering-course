@@ -93,7 +93,8 @@ def validate_equipment_id(value) -> str | None:
       4. Не нашли — вернуть None: модель выдумала оборудование,
          объект будет отбракован.
     """
-    return str(value).strip()
+    key = _norm(str(value))
+    return REGISTRY_LOOKUP.get(key)
 
 
 BATCH_SIZE = 5        # объектов за один вызов (батчи по 3-5)
@@ -378,11 +379,20 @@ def extract_json_array(raw: str):
       4. json.loads(блок); если JSONDecodeError — вернуть None
          (вызывающий код сам перегенерирует батч).
     """
+    fenced = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", raw, re.DOTALL)
+    if fenced:
+        block = fenced.group(1)
+    else:
+        plain = re.search(r"\[.*\]", raw, re.DOTALL)
+        if plain is None:
+            return None
+        block = plain.group(0)
+
     try:
-        data = json.loads(raw)
-        return data if isinstance(data, list) else None
+        data = json.loads(block)
     except json.JSONDecodeError:
         return None
+    return data if isinstance(data, list) else None
 
 
 def ask_for_json(prompt: str, expected: int, what: str, max_tokens: int = 2500):

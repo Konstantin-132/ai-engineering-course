@@ -46,7 +46,7 @@ TICKETS_FILE = Path(__file__).parent / "data" / "tickets.jsonl"
 # но КОНЕЧНЫЙ: зациклившийся агент без лимита будет жечь токены, пока их
 # не отберёт провайдер. Это требование к любому агентному циклу.
 # ------------------------------------------------------------------
-MAX_STEPS = 0
+MAX_STEPS = 8
 
 # Инструменты, которые МЕНЯЮТ состояние. Их агент не вызывает сам —
 # только после явного подтверждения человеком (human-in-the-loop).
@@ -124,27 +124,44 @@ def search_docs(question: str) -> dict:
 # и в нужный ли момент — это и есть главная тема занятия.
 # ------------------------------------------------------------------
 @tool(parse_docstring=True)
-def create_ticket(equipment_id: str) -> dict:
-    """TODO 1: первая строка — что делает инструмент.
+def create_ticket(
+    equipment_id: str,
+    problem: str,
+    priority: str,
+    reason: str,
+) -> dict:
+    """Создаёт заявку на техническое обслуживание оборудования.
 
-    TODO 1: когда вызывать этот инструмент, а когда — нет.
+    Вызывай, когда после проверки статуса и документации стало ясно, что
+    оборудованию нужны работы, и пользователь просит оформить заявку.
+    Создание заявки подтверждает человек: агент только предлагает действие.
+    НЕ вызывай, если код оборудования не из реестра, если пользователь просит
+    только справку и не просит заявку, и для кадровых или бытовых вопросов.
 
     Args:
-        equipment_id: TODO 1: опиши аргумент.
+        equipment_id: Код оборудования из реестра, например КМ-101 или НМ-205.
+        problem: Краткое описание неисправности или требуемых работ.
+        priority: Приоритет работ: низкий, средний или высокий.
+        reason: Основание — на что опирается заявка (статус, инцидент,
+            пункт регламента).
     """
-    # --------------------------------------------------------------
-    # TODO 2. Тело инструмента — по образцу create_incident из
-    # tools_stub.py (открой и посмотри):
-    #   1) посчитай записи в TICKETS_FILE (если файла нет — их 0);
-    #   2) собери словарь ticket с полями:
-    #        "ticket_id": f"TKT-2026-{count + 1:03d}",
-    #        "equipment_id", "problem", "priority", "reason" — аргументы,
-    #        "status": "created",
-    #        "created_at": datetime.now().isoformat(timespec="seconds");
-    #   3) допиши его строкой JSON в TICKETS_FILE (ensure_ascii=False);
-    #   4) верни ticket.
-    # --------------------------------------------------------------
-    raise NotImplementedError("TODO 2: тело create_ticket по образцу create_incident")
+    count = 0
+    if TICKETS_FILE.exists():
+        count = sum(1 for line in TICKETS_FILE.read_text(encoding="utf-8").splitlines()
+                    if line.strip())
+
+    ticket = {
+        "ticket_id": f"TKT-2026-{count + 1:03d}",
+        "equipment_id": equipment_id,
+        "problem": problem,
+        "priority": priority,
+        "reason": reason,
+        "status": "created",
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    with TICKETS_FILE.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(ticket, ensure_ascii=False) + "\n")
+    return ticket
 
 
 TOOLS = [get_equipment_status, search_docs, create_ticket]
@@ -231,6 +248,11 @@ def run_agent(task: str, llm=None, confirm=ask_user, verbose=True):
         # Без этого условия агент будет звать модель до самого лимита,
         # даже когда ответ давно готов, — проверь это на прогоне.
         # --------------------------------------------------------------
+
+        if not msg.tool_calls:
+            stats["stop"] = "ответ"
+            say(f"\nФинальный ответ агента:\n{msg.content}")
+            return msg.content, stats
 
         messages.append(msg)
         for call in msg.tool_calls:

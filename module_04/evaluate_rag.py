@@ -27,6 +27,7 @@ CHUNK_SIZE/OVERLAP и посмотреть, как меняется качест
 import argparse
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -114,7 +115,23 @@ def classify(question: dict, hits, result: dict) -> str:
          (без учёта регистра), иначе -> generation_error
       5) Иначе -> ok
     """
-    # TODO 1: замени заглушку на реализацию по шагам выше
+    answer_text = (result.get("answer") or "").strip()
+    sources = result.get("sources") or []
+
+    if not question["in_corpus"]:
+        return "ok" if answer_text == REFUSAL_TEXT else "hallucination"
+
+    if answer_text == REFUSAL_TEXT:
+        return "over_refusal"
+
+    expected = question.get("expected") or []
+    if expected and not any(doc in sources for doc in expected):
+        return "retrieval_error"
+
+    fact = question.get("must_contain", "")
+    if fact and fact.lower() not in answer_text.lower():
+        return "generation_error"
+
     return "ok"
 
 
@@ -136,14 +153,48 @@ def llm_judge(question: str, context: str, answer_text: str) -> dict:
       answer_relevance, context_relevance, answer_faithfulness,
       overall_verdict, reason
     """
-    # TODO 2: замени заглушку на реальный вызов судьи
-    return {
-        "answer_relevance": "low",
-        "context_relevance": "low",
-        "answer_faithfulness": "low",
-        "overall_verdict": "error",
-        "reason": "TODO 2: llm_judge не реализован",
-    }
+    user_msg = (
+        f"ВОПРОС:\n{question}\n\n"
+        f"КОНТЕКСТ:\n{context}\n\n"
+        f"ОТВЕТ:\n{answer_text}"
+    )
+
+    try:
+        creds = (os.getenv("GIGACHAT_CREDENTIALS") or "").strip().strip("\"'")
+        with GigaChat(
+            credentials=creds,
+            scope=os.getenv("GIGACHAT_SCOPE", "GIGACHAT_API_PERS"),
+            verify_ssl_certs=False,
+        ) as client:
+            response = client.chat({
+                "messages": [
+                    {"role": "system", "content": JUDGE_SYSTEM},
+                    {"role": "user", "content": user_msg},
+                ],
+                "model": "GigaChat",
+                "temperature": 0.0,
+                "max_tokens": 400,
+            })
+        raw = response.choices[0].message.content or ""
+        block = re.search(r"\{.*\}", raw, re.DOTALL)
+        if block is None:
+            raise ValueError("в ответе судьи нет JSON-объекта")
+        judge = json.loads(block.group(0))
+        return {
+            "answer_relevance": judge.get("answer_relevance", ""),
+            "context_relevance": judge.get("context_relevance", ""),
+            "answer_faithfulness": judge.get("answer_faithfulness", ""),
+            "overall_verdict": judge.get("overall_verdict", "error"),
+            "reason": judge.get("reason", ""),
+        }
+    except Exception as e:
+        return {
+            "answer_relevance": "",
+            "context_relevance": "",
+            "answer_faithfulness": "",
+            "overall_verdict": "error",
+            "reason": str(e),
+        }
 
 
 # ====================================================================
@@ -333,8 +384,20 @@ def sweep_chunking(client, model, alias: str):
     print(f"\n  {col} | {'чанков':>7} | {'✓ по разметке':>14} | {'✓ по судье':>10}")
     print("  " + _SEP[:72])
     original = (ingestion.CHUNK_SIZE, ingestion.OVERLAP)
-    # TODO 3: перебор здесь
-    ingestion.CHUNK_SIZE, ingestion.OVERLAP = original
+    try:
+        for size, overlap in CHUNK_COMBOS:
+            ingestion.CHUNK_SIZE, ingestion.OVERLAP = size, overlap
+            manifest, _ = ingestion.build_index(client, model)
+            counts = run_eval(client, model, alias, verbose=False)
+            ok_markup = counts["markup"].get("ok", 0)
+            ok_judge = counts["judge"].get("ok", 0)
+            print(f"  {f'{size} / {overlap}':<26} | {manifest['chunks']:>7} | "
+                  f"{ok_markup:>9} / {in_corpus_total} | {ok_judge:>6} / {in_corpus_total}")
+    finally:
+        ingestion.CHUNK_SIZE, ingestion.OVERLAP = original
+        print(f"\n  Возвращаю параметры нарезки к {original[0]}/{original[1]} "
+              f"и пересобираю индекс...")
+        ingestion.build_index(client, model)
 
 
 # ====================================================================
@@ -360,7 +423,17 @@ def resolve_conflicts(hits):
     (строки ГГГГ-ММ-ДД сравниваются как даты), остальные выбросить.
     Порядок и score оставшихся точек не менять.
     """
-    return hits
+    best = {}
+    for h in hits:
+        base = h.payload["doc_id"]
+        if base.endswith("-OLD"):
+            base = base[: -len("-OLD")]
+        current = best.get(base)
+        if current is None or (h.payload.get("date") or "") > (current.payload.get("date") or ""):
+            best[base] = h
+
+    kept = set(id(h) for h in best.values())
+    return [h for h in hits if id(h) in kept]
 
 
 def demo_conflict(client, model, alias: str):

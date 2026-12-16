@@ -113,7 +113,21 @@ def chunk_text(text: str, size: int, overlap: int) -> list:
     Проверить себя: chunk_text('абвгд'*100, 200, 50) -> 4 куска
     длиной 200, 200, 200 и 50 символов.
     """
-    return [text]
+    if overlap >= size:
+        raise ValueError(
+            f"OVERLAP ({overlap}) должен быть меньше CHUNK_SIZE ({size}): "
+            f"иначе шаг окна нулевой и нарезка не закончится"
+        )
+
+    step = size - overlap
+    pieces = []
+    start = 0
+    while start < len(text):
+        piece = text[start:start + size]
+        if piece.strip():
+            pieces.append(piece)
+        start += step
+    return pieces
 
 
 # ====================================================================
