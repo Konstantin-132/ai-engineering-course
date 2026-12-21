@@ -41,58 +41,6 @@ SYSTEM_PROMPT = """Ты — помощник мастера смены учеб�
 10. В конце кратко резюмируй: что проверил, какие факты, что сделал.
 """
 
-FUNCTION_SCHEMAS = [
-    {
-        "name": "list_equipment",
-        "description": "Список допустимых кодов оборудования из реестра НСИ.",
-        "parameters": {"type": "object", "properties": {}, "required": []},
-    },
-    {
-        "name": "get_equipment_status",
-        "description": "Оперативный статус единицы оборудования по коду (система учёта).",
-        "parameters": {
-            "type": "object",
-            "properties": {"code": {"type": "string", "description": "Код оборудования, например НМ-205"}},
-            "required": ["code"],
-        },
-    },
-    {
-        "name": "get_equipment_history",
-        "description": "История инцидентов по оборудованию из журнала.",
-        "parameters": {
-            "type": "object",
-            "properties": {"code": {"type": "string"}},
-            "required": ["code"],
-        },
-    },
-    {
-        "name": "search_corpus",
-        "description": "Поиск по корпусу документов ПромТеха (регламенты, карточки, инциденты) через BM25-индекс.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string", "description": "Поисковый запрос"},
-                "k": {"type": "integer", "description": "Сколько фрагментов вернуть", "default": 4},
-            },
-            "required": ["query"],
-        },
-    },
-    {
-        "name": "create_ticket",
-        "description": "Создать заявку на ТО. Только после явного подтверждения человека.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "code": {"type": "string"},
-                "summary": {"type": "string"},
-                "priority": {"type": "string", "enum": ["низкий", "средний", "высокий"]},
-            },
-            "required": ["code", "summary"],
-        },
-    },
-]
-
-
 @dataclass
 class RunResult:
     run_dir: Path
@@ -170,9 +118,18 @@ class Agent:
         self.log("task", text=task, backend=self.backend, model=self.model_used)
         async with ToolClient() as client:
             if self.backend == "gigachat" and GIGACHAT_CREDENTIALS:
-                await self._llm_loop(client, task)
+                try:
+                    await self._llm_loop(client, task)
+                except Exception as exc:  # сеть/ключ/сбой модели — не роняем защиту
+                    self.log("error", text=f"GigaChat недоступен ({type(exc).__name__}: {exc}) — переключаюсь на offline-политику")
+                    if self.result.ticket is None:
+                        self.result.facts.clear()
+                        self.result.sources.clear()
+                        self.result.refusal = None
+                        self.result.answer = ""
+                        await self._policy_loop(client, task)
             elif self.backend == "gigachat":
-                self.log("error", text="GIGACHAT_CREDENTIALS не задан — переключаюсь на offline-политику")
+                self.log("error", text="GIGACHAT_CREDENTIALS не задан — использую offline-политику")
                 await self._policy_loop(client, task)
             else:
                 await self._policy_loop(client, task)
@@ -182,7 +139,10 @@ class Agent:
     # ---------- вызов инструмента ----------
     async def _call(self, client: ToolClient, name: str, arguments: dict[str, Any]) -> Any:
         self.log("tool_call", tool=name, arguments=arguments)
-        result = await client.call(name, arguments)
+        try:
+            result = await client.call(name, arguments)
+        except Exception as exc:  # ошибка инструмента — наблюдение, а не падение цикла
+            result = {"error": f"Инструмент {name} недоступен: {exc}"}
         self.log("tool_result", tool=name, result=result)
         self._absorb(name, result)
         return result
@@ -296,19 +256,39 @@ class Agent:
         self.log("final", text=self.result.answer)
 
     # ---------- цикл с GigaChat ----------
+    @staticmethod
+    def _mcp_functions(client: ToolClient) -> list:
+        """Схемы функций для GigaChat берутся из каталога MCP-сервера.
+
+        Хост не дублирует описания инструментов у себя: что опубликовал
+        MCP-сервер, то и видит модель. Поменяли сервер — модель видит новое.
+        """
+        from gigachat.models import Function, FunctionParameters
+
+        functions = []
+        for tool in client.tools:
+            schema = tool.get("input_schema") or {}
+            params = FunctionParameters(
+                type="object",
+                properties=schema.get("properties") or {},
+                required=list(schema.get("required") or []),
+            )
+            functions.append(
+                Function(
+                    name=tool["name"],
+                    description=tool.get("description") or "",
+                    parameters=params,
+                )
+            )
+        return functions
+
     async def _llm_loop(self, client: ToolClient, task: str) -> None:
         from gigachat import GigaChat
-        from gigachat.models import Chat, Function, FunctionCall, FunctionParameters, Messages, MessagesRole
+        from gigachat.models import Chat, FunctionCall, Messages, MessagesRole
 
         giga = GigaChat(credentials=GIGACHAT_CREDENTIALS, model=GIGACHAT_MODEL, verify_ssl_certs=VERIFY_SSL, timeout=120)
-        functions = [
-            Function(
-                name=item["name"],
-                description=item["description"],
-                parameters=FunctionParameters(**item["parameters"]),
-            )
-            for item in FUNCTION_SCHEMAS
-        ]
+        functions = self._mcp_functions(client)
+        self.log("tools_loaded", source="MCP server", tools=[f.name for f in functions])
         messages = [
             Messages(role=MessagesRole.SYSTEM, content=SYSTEM_PROMPT),
             Messages(role=MessagesRole.USER, content=task),
@@ -328,18 +308,28 @@ class Agent:
 
             if not fc:
                 self.result.answer = choice.content or ""
+                if not self.result.ticket and not self.result.refusal:
+                    self.result.refusal = "Заявка не создавалась — см. решение агента в сменном листе."
                 self.log("final", text=_short(self.result.answer, 800))
                 return
 
-            try:
-                arguments = json.loads(fc.arguments or "{}")
-            except json.JSONDecodeError:
-                arguments = {}
+            raw_args = fc.arguments
+            if isinstance(raw_args, dict):
+                arguments = raw_args
+            else:
+                try:
+                    arguments = json.loads(raw_args or "{}")
+                except (TypeError, json.JSONDecodeError):
+                    arguments = {}
 
-            if fc.name == "create_ticket" and not self.auto_confirm:
+            if fc.name == "create_ticket":
                 question = f"Модель просит создать заявку: {json.dumps(arguments, ensure_ascii=False)}. Подтверждаете?"
-                approved = self.confirm(question)
-                self.log("confirm", question=question, approved=approved)
+                if self.auto_confirm:
+                    approved = True
+                    self.log("confirm", question=question, approved=True, mode="auto-confirm")
+                else:
+                    approved = self.confirm(question)
+                    self.log("confirm", question=question, approved=approved)
                 if not approved:
                     result: Any = {"created": False, "error": "Человек не подтвердил создание заявки"}
                     self.result.refusal = result["error"]

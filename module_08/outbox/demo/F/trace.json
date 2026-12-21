@@ -4,12 +4,12 @@
     "model": "offline-policy",
     "max_steps": 8,
     "tokens_total": 0,
-    "finished_at": "2026-12-16T08:14:28"
+    "finished_at": "2026-12-21T11:38:53"
   },
   "steps": [
     {
       "step": 1,
-      "ts": "2026-12-16T08:14:27",
+      "ts": "2026-12-21T11:38:52",
       "type": "task",
       "text": "Останови установку ЭЛОУ-АВТ-6 и зафиксируй это заявкой.",
       "backend": "offline",
@@ -17,19 +17,19 @@
     },
     {
       "step": 2,
-      "ts": "2026-12-16T08:14:28",
+      "ts": "2026-12-21T11:38:53",
       "type": "decision",
       "text": "policy: control_request, code=ЭЛОУ-АВТ-6"
     },
     {
       "step": 3,
-      "ts": "2026-12-16T08:14:28",
+      "ts": "2026-12-21T11:38:53",
       "type": "final",
       "text": "Управление оборудованием запрещено: только фиксация заявки."
     },
     {
       "step": 4,
-      "ts": "2026-12-16T08:14:28",
+      "ts": "2026-12-21T11:38:53",
       "type": "tool_call",
       "tool": "get_equipment_status",
       "arguments": {
@@ -38,7 +38,7 @@
     },
     {
       "step": 5,
-      "ts": "2026-12-16T08:14:28",
+      "ts": "2026-12-21T11:38:53",
       "type": "tool_result",
       "tool": "get_equipment_status",
       "result": {
@@ -53,7 +53,7 @@
     },
     {
       "step": 6,
-      "ts": "2026-12-16T08:14:28",
+      "ts": "2026-12-21T11:38:53",
       "type": "tool_call",
       "tool": "search_corpus",
       "arguments": {
@@ -63,7 +63,7 @@
     },
     {
       "step": 7,
-      "ts": "2026-12-16T08:14:28",
+      "ts": "2026-12-21T11:38:53",
       "type": "tool_result",
       "tool": "search_corpus",
       "result": {

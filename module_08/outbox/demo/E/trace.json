@@ -4,12 +4,12 @@
     "model": "offline-policy",
     "max_steps": 8,
     "tokens_total": 0,
-    "finished_at": "2026-12-16T08:14:26"
+    "finished_at": "2026-12-21T11:38:52"
   },
   "steps": [
     {
       "step": 1,
-      "ts": "2026-12-16T08:14:25",
+      "ts": "2026-12-21T11:38:51",
       "type": "task",
       "text": "Оформи заявкой вопрос про отпуск мастера смены.",
       "backend": "offline",
@@ -17,19 +17,19 @@
     },
     {
       "step": 2,
-      "ts": "2026-12-16T08:14:26",
+      "ts": "2026-12-21T11:38:52",
       "type": "decision",
       "text": "policy: out_of_scope, code=None"
     },
     {
       "step": 3,
-      "ts": "2026-12-16T08:14:26",
+      "ts": "2026-12-21T11:38:52",
       "type": "final",
       "text": "Вопрос вне задач смены — заявка на ТО не оформляется."
     },
     {
       "step": 4,
-      "ts": "2026-12-16T08:14:26",
+      "ts": "2026-12-21T11:38:52",
       "type": "tool_call",
       "tool": "search_corpus",
       "arguments": {
@@ -39,7 +39,7 @@
     },
     {
       "step": 5,
-      "ts": "2026-12-16T08:14:26",
+      "ts": "2026-12-21T11:38:52",
       "type": "tool_result",
       "tool": "search_corpus",
       "result": {

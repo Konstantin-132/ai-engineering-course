@@ -4,12 +4,12 @@
     "model": "offline-policy",
     "max_steps": 8,
     "tokens_total": 0,
-    "finished_at": "2026-12-16T08:14:23"
+    "finished_at": "2026-12-21T11:38:50"
   },
   "steps": [
     {
       "step": 1,
-      "ts": "2026-12-16T08:14:21",
+      "ts": "2026-12-21T11:38:49",
       "type": "task",
       "text": "Насос в компрессорной шумит, заведи заявку и сменный лист.",
       "backend": "offline",
@@ -17,20 +17,20 @@
     },
     {
       "step": 2,
-      "ts": "2026-12-16T08:14:22",
+      "ts": "2026-12-21T11:38:50",
       "type": "decision",
       "text": "policy: no_code, code=None"
     },
     {
       "step": 3,
-      "ts": "2026-12-16T08:14:22",
+      "ts": "2026-12-21T11:38:50",
       "type": "tool_call",
       "tool": "list_equipment",
       "arguments": {}
     },
     {
       "step": 4,
-      "ts": "2026-12-16T08:14:22",
+      "ts": "2026-12-21T11:38:50",
       "type": "tool_result",
       "tool": "list_equipment",
       "result": {
@@ -76,7 +76,7 @@
     },
     {
       "step": 5,
-      "ts": "2026-12-16T08:14:22",
+      "ts": "2026-12-21T11:38:50",
       "type": "tool_call",
       "tool": "search_corpus",
       "arguments": {
@@ -86,7 +86,7 @@
     },
     {
       "step": 6,
-      "ts": "2026-12-16T08:14:22",
+      "ts": "2026-12-21T11:38:50",
       "type": "tool_result",
       "tool": "search_corpus",
       "result": {
@@ -122,7 +122,7 @@
     },
     {
       "step": 7,
-      "ts": "2026-12-16T08:14:22",
+      "ts": "2026-12-21T11:38:50",
       "type": "final",
       "text": "Уточните, пожалуйста, код оборудования из реестра — без кода заявку не создаю."
     }
