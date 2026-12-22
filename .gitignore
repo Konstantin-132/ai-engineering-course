@@ -12,6 +12,7 @@ __pycache__/
 
 # служебное
 _materials/
+.vscode/
 module_08/data/.index/
 module_08/data/tickets.json
 module_08/outbox/20*/
