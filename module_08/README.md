@@ -57,6 +57,10 @@ python rag.py                        # пересобрать BM25-индекс
 причину в трассу и продолжает работу на offline-политике (тот же контур
 MCP-инструментов, подтверждение и пакет на диске).
 
+Модель по умолчанию — `GIGACHAT_MODEL=GigaChat-2` (в актуальном GigaChat API
+доступны `GigaChat-2`, `GigaChat-2-Pro`, `GigaChat-3-Lightning`, `GigaChat-3-Pro`,
+`GigaChat-3-Ultra`; старое имя `GigaChat` возвращает 404 «No such model»).
+
 ### Ключ GigaChat не попадает в git
 
 - Секрет живёт только в `module_08/.env` — этот файл в `.gitignore` (как и

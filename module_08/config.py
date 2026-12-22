@@ -20,7 +20,7 @@ load_dotenv(BASE_DIR / ".env")
 
 LLM_BACKEND = os.getenv("LLM_BACKEND", "gigachat").strip().lower()
 GIGACHAT_CREDENTIALS = os.getenv("GIGACHAT_CREDENTIALS", "").strip()
-GIGACHAT_MODEL = os.getenv("GIGACHAT_MODEL", "GigaChat").strip()
+GIGACHAT_MODEL = os.getenv("GIGACHAT_MODEL", "GigaChat-2").strip()
 MAX_STEPS = int(os.getenv("MAX_STEPS", "8"))
 RAG_TOP_K = int(os.getenv("RAG_TOP_K", "4"))
 VERIFY_SSL = os.getenv("GIGACHAT_VERIFY_SSL", "false").strip().lower() in ("1", "true", "yes")
